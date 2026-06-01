@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin – Fix Amount & Generate Code</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', 'Inter', sans-serif;
+    }
+    body {
+      background: #0f172a;
+      padding: 2rem;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+    .header {
+      background: #1e293b;
+      border-radius: 1.5rem;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      color: white;
+    }
+    .header h1 {
+      background: linear-gradient(135deg, #c084fc, #60a5fa);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+    .global-fix {
+      background: #1e293b;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .global-fix h2 {
+      color: #facc15;
+      margin-bottom: 1rem;
+      font-size: 1.3rem;
+    }
+    .global-control {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+    }
+    .global-control input {
+      background: #0f172a;
+      border: 1px solid #475569;
+      padding: 0.7rem 1rem;
+      border-radius: 2rem;
+      color: white;
+      font-size: 1rem;
+      width: 200px;
+    }
+    button {
+      background: #f97316;
+      border: none;
+      padding: 0.7rem 1.5rem;
+      border-radius: 2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #fb923c;
+    }
+    .requests-panel {
+      background: #1e293b;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+    }
+    .requests-panel h2 {
+      color: #f1f5f9;
+      border-left: 4px solid #f97316;
+      padding-left: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .request-card {
+      background: #0f172a;
+      border-radius: 1rem;
+      padding: 1.2rem;
+      margin-bottom: 1.2rem;
+      border: 1px solid #334155;
+    }
+    .request-header {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: 0.8rem;
+    }
+    .name {
+      color: #facc15;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .id {
+      font-family: monospace;
+      color: #64748b;
+      font-size: 0.7rem;
+    }
+    .details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.8rem;
+      margin: 1rem 0;
+    }
+    .detail {
+      background: #1e293b;
+      padding: 0.5rem 0.8rem;
+      border-radius: 0.8rem;
+    }
+    .detail-label {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+    .detail-value {
+      color: #e2e8f0;
+      font-weight: 500;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-end;
+      margin-top: 1rem;
+      border-top: 1px solid #334155;
+      padding-top: 1rem;
+    }
+    .fix-group {
+      flex: 2;
+      min-width: 160px;
+    }
+    .fix-group label {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      display: block;
+    }
+    .fix-group input {
+      background: #0f172a;
+      border: 1px solid #475569;
+      padding: 0.5rem 0.8rem;
+      border-radius: 1rem;
+      width: 100%;
+      color: white;
+    }
+    .code-badge {
+      background: #2d3a4e;
+      font-family: monospace;
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 0.3rem 0.8rem;
+      border-radius: 1rem;
+      color: #4ade80;
+    }
+    .btn-primary {
+      background: #f97316;
+      color: #0f172a;
+    }
+    .btn-danger {
+      background: #dc2626;
+      color: white;
+    }
+    .empty {
+      text-align: center;
+      color: #64748b;
+      padding: 2rem;
+    }
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #22c55e;
+      color: #0f172a;
+      padding: 0.6rem 1.2rem;
+      border-radius: 2rem;
+      font-weight: 600;
+      z-index: 1000;
+    }
+    .toast.error {
+      background: #ef4444;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔧 Admin setting</h1>
+  </div>
+
+  <!-- Global fixed amount (shown on index) -->
+  <div class="global-fix">
+    <h2>💰 Global Withdrawal Amount (shown on user page)</h2>
+    <div class="global-control">
+      <input type="number" id="globalAmount" step="0.01" placeholder="Set amount in USD">
+      <button id="setGlobalBtn">Set & update user page</button>
+    </div>
+  </div>
+
+  <div class="requests-panel">
+    <h2>📋 Pending withdrawal</h2>
+    <div id="requestsList"></div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_FIXED_AMOUNT = "nexus_fixedAmount";
+  const STORAGE_PENDING = "nexus_pending";
+  const STORAGE_COMPLETED = "nexus_completed";
+
+  function getFixedAmount() {
+    const val = localStorage.getItem(STORAGE_FIXED_AMOUNT);
+    return val ? parseFloat(val) : 0;
+  }
+  function setFixedAmount(amount) {
+    localStorage.setItem(STORAGE_FIXED_AMOUNT, amount.toString());
+  }
+
+  function getPending() {
+    const raw = localStorage.getItem(STORAGE_PENDING);
+    return raw ? JSON.parse(raw) : [];
+  }
+  function savePending(requests) {
+    localStorage.setItem(STORAGE_PENDING, JSON.stringify(requests));
+  }
+
+  function generateCode() {
+    return Math.floor(10000000 + Math.random() * 90000000).toString();
+  }
+
+  function updateRequest(requestId, newFixedAmount, newCode = null) {
+    let pending = getPending();
+    const idx = pending.findIndex(r => r.id === requestId);
+    if (idx === -1) return false;
+    if (newFixedAmount !== undefined && !isNaN(parseFloat(newFixedAmount))) {
+      pending[idx].fixedAmount = parseFloat(newFixedAmount);
+    }
+    if (newCode) {
+      pending[idx].confirmationCode = newCode;
+    } else if (newCode === null && !pending[idx].confirmationCode) {
+      pending[idx].confirmationCode = generateCode();
+    }
+    savePending(pending);
+    return true;
+  }
+
+  function deleteRequest(requestId) {
+    let pending = getPending();
+    const filtered = pending.filter(r => r.id !== requestId);
+    savePending(filtered);
+  }
+
+  function render() {
+    const container = document.getElementById('requestsList');
+    const pending = getPending();
+    if (pending.length === 0) {
+      container.innerHTML = '<div class="empty">✨ No pending requests. Users will appear here.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    pending.forEach(req => {
+      const card = document.createElement('div');
+      card.className = 'request-card';
+      const fixedVal = req.fixedAmount !== null ? req.fixedAmount : '';
+      const codeExists = req.confirmationCode ? `<span class="code-badge">${req.confirmationCode}</span>` : '<span style="color:#f97316;">⏳ Not generated</span>';
+      card.innerHTML = `
+        <div class="request-header">
+          <span class="name">👤 ${escapeHtml(req.fullName)}</span>
+          <span class="id">ID: ${req.id.slice(-8)}</span>
+        </div>
+        <div class="details">
+          <div class="detail">
+            <div class="detail-label">🏦 Destination</div>
+            <div class="detail-value">${escapeHtml(req.accountDetails)}</div>
+          </div>
+          <div class="detail">
+            <div class="detail-label">💰 Fixed amount (USD)</div>
+            <div class="detail-value" id="fixedShow-${req.id}">${req.fixedAmount !== null ? `$${req.fixedAmount.toFixed(2)}` : '❌ Not set'}</div>
+          </div>
+
+        </div>
+        <div class="actions">
+         
+          <button class="btn-danger" data-action="delete" data-id="${req.id}">🗑️ Reject request</button>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    // Attach events
+    document.querySelectorAll('[data-action="generate"]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = btn.dataset.id;
+        const amountInput = document.getElementById(`amount-${id}`);
+        let amount = amountInput.value;
+        if (!amount || parseFloat(amount) <= 0) {
+          showToast("❌ Please enter a valid amount (greater than 0)", true);
+          return;
+        }
+        const newCode = generateCode();
+        updateRequest(id, parseFloat(amount), newCode);
+        showToast(`✅ Code ${newCode} generated | Fixed amount: $${parseFloat(amount).toFixed(2)}`, false);
+        render(); // refresh
+      });
+    });
+
+    document.querySelectorAll('[data-action="delete"]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        if (confirm("Delete this request? User cannot complete it.")) {
+          deleteRequest(btn.dataset.id);
+          showToast("🗑️ Request removed.", false);
+          render();
+        }
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+  }
+
+  let toastTimeout;
+  function showToast(msg, isError) {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.className = `toast ${isError ? 'error' : ''}`;
+    toast.innerText = msg;
+    document.body.appendChild(toast);
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.remove(), 3500);
+  }
+
+  // Global amount setter
+  const globalInput = document.getElementById('globalAmount');
+  const setGlobalBtn = document.getElementById('setGlobalBtn');
+  setGlobalBtn.addEventListener('click', () => {
+    let val = parseFloat(globalInput.value);
+    if (isNaN(val) || val <= 0) {
+      showToast("❌ Enter a valid positive amount", true);
+      return;
+    }
+    setFixedAmount(val);
+    showToast(`✅ Global withdrawal amount set to $${val.toFixed(2)}. User page will show this.`, false);
+    globalInput.value = '';
+  });
+
+  // Display current global amount on load
+  const currentGlobal = getFixedAmount();
+  if (currentGlobal > 0) {
+    showToast(`Current global amount: $${currentGlobal.toFixed(2)}`, false);
+  }
+
+  render();
+  window.addEventListener('storage', () => render());
+</script>
+</body>
+</html>
